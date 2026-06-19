@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="To-Do List Life Dashboard — a personal productivity hub with greeting, timer, tasks, and quick links." />
+    <title>Life Dashboard</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+
+    <!-- Storage unavailability banner (rendered by StorageModule when needed) -->
+    <div id="storage-banner" class="storage-banner" role="alert" aria-live="polite" hidden></div>
+
+    <header class="app-header">
+      <h1 class="app-title">Life Dashboard</h1>
+      <button
+        id="theme-toggle"
+        class="btn btn-icon"
+        aria-label="Toggle dark/light theme"
+        type="button"
+      >🌙</button>
+    </header>
+
+    <main class="app-main">
+
+      <!-- ── Greeting Widget ─────────────────────────────────── -->
+      <section id="greeting-section" class="widget" aria-labelledby="greeting-heading">
+        <h2 id="greeting-heading" class="widget-title sr-only">Greeting</h2>
+
+        <div class="greeting-display">
+          <p id="greeting-time" class="greeting-time" aria-live="polite" aria-atomic="true">00:00:00</p>
+          <p id="greeting-date" class="greeting-date">—</p>
+          <p id="greeting-text" class="greeting-text" aria-live="polite">Good Morning</p>
+        </div>
+
+        <form id="name-form" class="name-form" novalidate>
+          <label for="name-input" class="form-label">Your name</label>
+          <div class="input-row">
+            <input
+              id="name-input"
+              type="text"
+              class="form-input"
+              placeholder="Enter your name"
+              maxlength="50"
+              autocomplete="name"
+              aria-describedby="name-error"
+            />
+            <button type="submit" class="btn btn-primary">Save</button>
+          </div>
+          <span id="name-error" class="error-msg" role="alert" aria-live="assertive"></span>
+        </form>
+      </section>
+
+      <!-- ── Pomodoro Timer ──────────────────────────────────── -->
+      <section id="timer-section" class="widget" aria-labelledby="timer-heading">
+        <h2 id="timer-heading" class="widget-title">Focus Timer</h2>
+
+        <p id="timer-display" class="timer-display" aria-live="polite" aria-atomic="true">25:00</p>
+
+        <div class="timer-controls" role="group" aria-label="Timer controls">
+          <button id="timer-start" class="btn btn-primary" type="button" aria-label="Start timer">Start</button>
+          <button id="timer-stop"  class="btn btn-secondary" type="button" aria-label="Stop timer" disabled>Stop</button>
+          <button id="timer-reset" class="btn btn-secondary" type="button" aria-label="Reset timer">Reset</button>
+        </div>
+
+        <div id="timer-notification" class="timer-notification" role="status" aria-live="polite" hidden></div>
+
+        <form id="duration-form" class="duration-form" novalidate>
+          <label for="duration-input" class="form-label">Duration (minutes)</label>
+          <div class="input-row">
+            <input
+              id="duration-input"
+              type="number"
+              class="form-input form-input--short"
+              min="1"
+              max="120"
+              value="25"
+              aria-describedby="duration-error"
+            />
+            <button type="submit" class="btn btn-primary">Set</button>
+          </div>
+          <span id="duration-error" class="error-msg" role="alert" aria-live="assertive"></span>
+        </form>
+      </section>
+
+      <!-- ── Task Manager ────────────────────────────────────── -->
+      <section id="tasks-section" class="widget" aria-labelledby="tasks-heading">
+        <h2 id="tasks-heading" class="widget-title">Tasks</h2>
+
+        <form id="add-task-form" class="add-task-form" novalidate>
+          <label for="task-input" class="form-label">New task</label>
+          <div class="input-row">
+            <input
+              id="task-input"
+              type="text"
+              class="form-input"
+              placeholder="Add a task…"
+              maxlength="255"
+              aria-describedby="task-error"
+            />
+            <button type="submit" class="btn btn-primary" aria-label="Add task">Add</button>
+          </div>
+          <span id="task-error" class="error-msg" role="alert" aria-live="assertive"></span>
+        </form>
+
+        <ul id="task-list" class="task-list" aria-label="Task list" aria-live="polite"></ul>
+      </section>
+
+      <!-- ── Quick Links ─────────────────────────────────────── -->
+      <section id="links-section" class="widget" aria-labelledby="links-heading">
+        <h2 id="links-heading" class="widget-title">Quick Links</h2>
+
+        <form id="add-link-form" class="add-link-form" novalidate>
+          <div class="form-group">
+            <label for="link-label-input" class="form-label">Label</label>
+            <input
+              id="link-label-input"
+              type="text"
+              class="form-input"
+              placeholder="e.g. GitHub"
+              maxlength="100"
+              aria-describedby="link-label-error"
+            />
+            <span id="link-label-error" class="error-msg" role="alert" aria-live="assertive"></span>
+          </div>
+          <div class="form-group">
+            <label for="link-url-input" class="form-label">URL</label>
+            <input
+              id="link-url-input"
+              type="url"
+              class="form-input"
+              placeholder="https://example.com"
+              aria-describedby="link-url-error"
+            />
+            <span id="link-url-error" class="error-msg" role="alert" aria-live="assertive"></span>
+          </div>
+          <button type="submit" class="btn btn-primary">Add Link</button>
+        </form>
+
+        <ul id="link-list" class="link-list" aria-label="Quick links" aria-live="polite"></ul>
+      </section>
+
+    </main>
+
+    <footer class="app-footer">
+      <p class="footer-text">Life Dashboard &mdash; runs entirely in your browser</p>
+    </footer>
+
+    <script src="js/app.js"></script>
+  </body>
+</html>

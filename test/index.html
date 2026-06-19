@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Life Dashboard — Test Runner</title>
+    <style>
+      *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        background: #0f172a;
+        color: #e2e8f0;
+        padding: 2rem 1.5rem;
+        line-height: 1.6;
+      }
+      h1 { font-size: 1.5rem; color: #818cf8; margin-bottom: 0.5rem; }
+      .subtitle { font-size: 0.875rem; color: #94a3b8; margin-bottom: 2rem; }
+      #results { display: flex; flex-direction: column; gap: 0.75rem; }
+      .suite {
+        background: #1e293b;
+        border: 1px solid #334155;
+        border-radius: 0.5rem;
+        padding: 1rem 1.25rem;
+      }
+      .suite-name { font-weight: 700; font-size: 0.95rem; color: #c7d2fe; margin-bottom: 0.5rem; }
+      .test-row { display: flex; align-items: flex-start; gap: 0.5rem; font-size: 0.85rem; padding: 0.15rem 0; }
+      .badge {
+        display: inline-block;
+        min-width: 2.5rem;
+        text-align: center;
+        border-radius: 0.25rem;
+        padding: 0.05rem 0.35rem;
+        font-weight: 700;
+        font-size: 0.75rem;
+        line-height: 1.6;
+        flex-shrink: 0;
+      }
+      .badge-pass { background: #14532d; color: #4ade80; }
+      .badge-fail { background: #7f1d1d; color: #f87171; }
+      .badge-skip { background: #1e3a5f; color: #7dd3fc; }
+      .test-msg { color: #94a3b8; margin-top: 0.2rem; font-size: 0.78rem; white-space: pre-wrap; }
+      #summary {
+        margin-top: 2rem;
+        padding: 0.75rem 1.25rem;
+        border-radius: 0.5rem;
+        font-weight: 700;
+        font-size: 1rem;
+      }
+      #summary.all-pass { background: #14532d; color: #4ade80; border: 1px solid #16a34a; }
+      #summary.has-fail  { background: #7f1d1d; color: #f87171; border: 1px solid #dc2626; }
+      #summary.running   { background: #1e3a5f; color: #7dd3fc; border: 1px solid #2563eb; }
+      .stub-warn {
+        background: #422006;
+        color: #fde68a;
+        border: 1px solid #92400e;
+        border-radius: 0.5rem;
+        padding: 0.75rem 1.25rem;
+        font-size: 0.85rem;
+        margin-bottom: 1.5rem;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Life Dashboard — Test Runner</h1>
+    <p class="subtitle">Unit tests &amp; property-based tests (fast-check)</p>
+
+    <!-- Shown when the fast-check stub is detected instead of the real bundle -->
+    <div id="stub-warning" class="stub-warn" hidden>
+      ⚠️ <strong>fast-check stub detected.</strong>
+      Property-based tests cannot run until you replace
+      <code>test/lib/fast-check.min.js</code> with the real bundle.
+      See the comments inside that file for download instructions.
+    </div>
+
+    <div id="summary" class="running">Running…</div>
+    <div id="results"></div>
+
+    <!-- ── Production source (exposes module globals used by tests) ─────── -->
+    <script src="../js/app.js"></script>
+
+    <!-- ── fast-check (local bundle — NOT referenced from index.html) ──── -->
+    <script src="lib/fast-check.min.js"></script>
+
+    <!-- ── Minimal test harness ────────────────────────────────────────── -->
+    <script>
+    (function () {
+      'use strict';
+
+      // Detect stub
+      if (window.fc && window.fc.__stub__) {
+        document.getElementById('stub-warning').hidden = false;
+      }
+
+      var _suites = [];
+      var _currentSuite = null;
+
+      window.describe = function (name, fn) {
+        _currentSuite = { name: name, tests: [] };
+        _suites.push(_currentSuite);
+        try { fn(); } catch (e) {
+          _currentSuite.tests.push({ name: '(suite setup)', error: e });
+        }
+        _currentSuite = null;
+      };
+
+      window.it = function (name, fn) {
+        var suite = _currentSuite || (_suites[_suites.length - 1]);
+        if (!suite) { suite = { name: '(top-level)', tests: [] }; _suites.push(suite); }
+        suite.tests.push({ name: name, fn: fn });
+      };
+
+      window.assert = {
+        equal: function (a, b, msg) {
+          if (a !== b) throw new Error((msg || '') + ' — expected ' + JSON.stringify(b) + ', got ' + JSON.stringify(a));
+        },
+        ok: function (v, msg) {
+          if (!v) throw new Error(msg || 'assertion failed (expected truthy)');
+        },
+        match: function (str, re, msg) {
+          if (!re.test(str)) throw new Error((msg || '') + ' — ' + JSON.stringify(str) + ' did not match ' + re);
+        },
+      };
+
+      // Run all collected tests after all scripts have loaded
+      window.addEventListener('load', function () {
+        var results = document.getElementById('results');
+        var summary = document.getElementById('summary');
+        var totalPass = 0, totalFail = 0;
+
+        _suites.forEach(function (suite) {
+          var suiteEl = document.createElement('div');
+          suiteEl.className = 'suite';
+          var nameEl = document.createElement('div');
+          nameEl.className = 'suite-name';
+          nameEl.textContent = suite.name;
+          suiteEl.appendChild(nameEl);
+
+          suite.tests.forEach(function (t) {
+            var row = document.createElement('div');
+            row.className = 'test-row';
+
+            var badge = document.createElement('span');
+            var label = document.createElement('span');
+            label.textContent = t.name;
+
+            if (!t.fn && !t.error) {
+              badge.className = 'badge badge-skip';
+              badge.textContent = 'SKIP';
+              totalPass++;
+            } else {
+              var err = t.error || null;
+              if (!err) {
+                try { t.fn(); } catch (e) { err = e; }
+              }
+              if (err) {
+                badge.className = 'badge badge-fail';
+                badge.textContent = 'FAIL';
+                totalFail++;
+                var msg = document.createElement('div');
+                msg.className = 'test-msg';
+                msg.textContent = err.message || String(err);
+                row.appendChild(badge);
+                row.appendChild(document.createElement('span')).textContent = t.name;
+                row.appendChild(msg);
+                suiteEl.appendChild(row);
+                return;
+              } else {
+                badge.className = 'badge badge-pass';
+                badge.textContent = 'PASS';
+                totalPass++;
+              }
+            }
+
+            row.appendChild(badge);
+            row.appendChild(label);
+            suiteEl.appendChild(row);
+          });
+
+          results.appendChild(suiteEl);
+        });
+
+        summary.textContent = totalFail === 0
+          ? '✓ All ' + totalPass + ' tests passed'
+          : '✗ ' + totalFail + ' failed / ' + totalPass + ' passed';
+        summary.className = totalFail === 0 ? 'all-pass' : 'has-fail';
+        if (totalPass === 0 && totalFail === 0) {
+          summary.textContent = 'No tests found. Add tests to test/unit/ and test/property/.';
+          summary.className = 'running';
+        }
+      });
+    }());
+    </script>
+
+    <!-- ── Unit test files ─────────────────────────────────────────────── -->
+    <script src="unit/greeting.test.js"></script>
+    <script src="unit/timer.test.js"></script>
+    <script src="unit/tasks.test.js"></script>
+    <script src="unit/links.test.js"></script>
+    <script src="unit/theme.test.js"></script>
+    <script src="unit/storage.test.js"></script>
+
+    <!-- ── Property test files ────────────────────────────────────────── -->
+    <script src="property/greeting.property.js"></script>
+    <script src="property/timer.property.js"></script>
+    <script src="property/tasks.property.js"></script>
+    <script src="property/links.property.js"></script>
+    <script src="property/theme.property.js"></script>
+  </body>
+</html>
